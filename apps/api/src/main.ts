@@ -17,7 +17,7 @@ async function bootstrap(): Promise<void> {
 
   configureApp(app);
 
-  const port = app.get(ConfigService).get<number>('API_PORT', 3001);
+  const port = Number(process.env.PORT ?? app.get(ConfigService).get<number>('API_PORT', 3001));
   await app.listen(port);
   new Logger('Bootstrap').log(`DevTrack API listening on port ${port}`);
 }

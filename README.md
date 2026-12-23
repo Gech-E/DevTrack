@@ -78,16 +78,22 @@ Env: `JWT_SECRET`, `CORS_ORIGINS`, `NEXT_PUBLIC_API_URL`
 4. Deploy using the root `Dockerfile` **api** target (or `railway.toml`).
 5. Health check: `/health`
 
-### Vercel (Web)
+### Vercel (Web + API Services)
 
-1. Import the repo in Vercel; set root to monorepo.
-2. Use `apps/web/vercel.json` (or Framework Preset Next.js with install/build commands below).
-3. Env: `NEXT_PUBLIC_API_URL=https://your-api.up.railway.app`
-4. Build: `pnpm --filter @devtrack/shared build && pnpm --filter @devtrack/web build`
+The root `vercel.json` declares two services in **one Vercel project**:
 
-Install command: `pnpm install --frozen-lockfile`
+- `web` (Next.js) serves the site at `/`.
+- `api` (NestJS) serves `/api/v1/*` and `/health*` on the same origin.
 
-After deploy, add the Vercel origin to API `CORS_ORIGINS` and use `SameSite=None; Secure` cookies (enabled when `NODE_ENV=production`).
+1. Import this repository in Vercel with Root Directory set to the repository root (`.`) and Framework Preset `Services`.
+2. Configure these required production environment variables in Vercel:
+   - `DATABASE_URL` — PostgreSQL connection string (`postgres://` or `postgresql://`)
+   - `JWT_SECRET` — strong random secret (at least 32 characters, e.g. `openssl rand -base64 48`)
+   - `CORS_ORIGINS` — exact `https://` URL of your Vercel deployment (no trailing slash or wildcard)
+   - `WEB_APP_URL` — exact `https://` URL of your Vercel deployment (used in password-reset links)
+   - Optional: `MAIL_TRANSPORT=resend`, `RESEND_API_KEY`, `MAIL_FROM`, `NEXT_PUBLIC_CONTACT_EMAIL`
+3. Leave `NEXT_PUBLIC_API_URL` unset for same-origin Vercel Services mode (the browser calls relative `/api/v1` paths). Only set it if hosting the API on a separate origin (e.g. Railway).
+4. Run `pnpm --filter @devtrack/api prisma:deploy` once against your production database before serving traffic.
 
 ## Tests
 
