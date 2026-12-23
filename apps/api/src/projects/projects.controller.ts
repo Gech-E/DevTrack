@@ -13,8 +13,8 @@ import {
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { CreateProjectDto } from './dto/create-project.dto';
+import { ListProjectsQueryDto } from './dto/list-projects-query.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectsService } from './projects.service';
 
@@ -23,7 +23,7 @@ export class ProjectsController {
   constructor(private readonly projectsService: ProjectsService) {}
 
   @Get()
-  list(@CurrentUser() user: AuthenticatedUser, @Query() query: PaginationQueryDto) {
+  list(@CurrentUser() user: AuthenticatedUser, @Query() query: ListProjectsQueryDto) {
     return this.projectsService.listForUser(user.userId, query);
   }
 

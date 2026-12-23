@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RateLimitGuard } from './common/rate-limit/rate-limit.guard';
 import { validateEnv } from './config/env.validation';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { PrismaModule } from './database/prisma.module';
 import { GoalsModule } from './goals/goals.module';
 import { HealthModule } from './health/health.module';
@@ -24,6 +25,7 @@ import { TasksModule } from './tasks/tasks.module';
     MailModule,
     HealthModule,
     AuthModule,
+    DashboardModule,
     ProjectsModule,
     TasksModule,
     GoalsModule,

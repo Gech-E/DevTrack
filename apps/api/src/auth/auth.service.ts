@@ -27,6 +27,7 @@ import type { LoginDto } from './dto/login.dto';
 import type { RefreshTokenDto } from './dto/refresh-token.dto';
 import type { RegisterDto } from './dto/register.dto';
 import type { ResetPasswordDto } from './dto/reset-password.dto';
+import type { UpdateProfileDto } from './dto/update-profile.dto';
 
 export type PublicUser = {
   id: string;
@@ -158,6 +159,20 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException('User not found');
     }
+
+    return this.toPublicUser(user);
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto): Promise<PublicUser> {
+    const name = dto.name.trim();
+    if (!name) {
+      throw new BadRequestException('Name cannot be empty');
+    }
+
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { name },
+    });
 
     return this.toPublicUser(user);
   }

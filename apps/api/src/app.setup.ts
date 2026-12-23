@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
 
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { requestContext } from './common/request-context.middleware';
@@ -19,7 +20,7 @@ export function resolveCorsOrigins(raw: string | undefined): string[] {
 }
 
 /**
- * Everything that makes the app behave like production: prefix, validation, error shape,
+ * Everything that makes the app behave like production: cookies, prefix, validation, error shape,
  * headers, CORS and shutdown handling. `main.ts` and the e2e tests both call this so tests
  * cannot drift from the real bootstrap.
  */
@@ -34,6 +35,7 @@ export function configureApp(app: NestExpressApplication): void {
     app.set('trust proxy', proxyHops);
   }
 
+  app.use(cookieParser());
   app.use(requestContext());
   app.use(securityHeaders({ hsts: isProduction }));
 
@@ -52,6 +54,7 @@ export function configureApp(app: NestExpressApplication): void {
 
   app.enableCors({
     origin: resolveCorsOrigins(config.get<string>('CORS_ORIGINS')),
+    credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
     exposedHeaders: ['X-Request-Id', 'Retry-After'],

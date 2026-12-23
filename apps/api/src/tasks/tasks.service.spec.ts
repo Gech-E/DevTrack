@@ -82,17 +82,27 @@ describe('TasksService', () => {
     expect(result).toEqual([task]);
   });
 
-  it('applies status filter and pagination to the list query', async () => {
+  it('applies status, priority, search filters and pagination to the list query', async () => {
     prisma.task.findMany.mockResolvedValue([]);
 
     await service.listForProject('user_1', 'proj_1', {
       status: TaskStatus.DONE,
+      priority: TaskPriority.HIGH,
+      search: ' auth ',
       limit: 25,
       offset: 50,
     });
 
     expect(prisma.task.findMany).toHaveBeenCalledWith({
-      where: { projectId: 'proj_1', status: TaskStatus.DONE },
+      where: {
+        projectId: 'proj_1',
+        status: TaskStatus.DONE,
+        priority: TaskPriority.HIGH,
+        OR: [
+          { title: { contains: 'auth', mode: 'insensitive' } },
+          { description: { contains: 'auth', mode: 'insensitive' } },
+        ],
+      },
       orderBy: [{ status: 'asc' }, { updatedAt: 'desc' }],
       take: 25,
       skip: 50,

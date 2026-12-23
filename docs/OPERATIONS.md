@@ -128,11 +128,13 @@ Restoring into production drops and recreates every object in the dump. Stop the
 - Access tokens last 15 minutes; refresh tokens last 7 days, are stored hashed, and rotate on
   every use. Presenting an already-rotated token more than 10 seconds later revokes **all** of
   that user's sessions (theft detection).
-- Tokens are held in the browser's `localStorage`, so an XSS bug would expose them. The
-  Content-Security-Policy blocks third-party scripts, framing and plugins, but it allows
-  `'unsafe-inline'` scripts because Next.js emits inline bootstrap code; moving to a nonce-based
-  policy is the next hardening step. If you want to remove the XSS exposure entirely, move the
-  refresh token to an `httpOnly; Secure; SameSite=Strict` cookie.
+- Tokens are stored in `httpOnly` cookies (`devtrack_access` and `devtrack_refresh`), so JavaScript
+  cannot read them directly. In production (`NODE_ENV=production`) cookies are set with
+  `Secure; SameSite=None` to support cross-origin web/API deployments, and CORS explicitly enables
+  `credentials: true` for configured `CORS_ORIGINS` only.
+- The Content-Security-Policy blocks third-party scripts, framing and plugins, and fonts are
+  self-hosted via `next/font/google`. It still allows `'unsafe-inline'` scripts because Next.js
+  emits inline bootstrap code; moving to a nonce-based policy is the next hardening step.
 - Registration reveals whether an email is already taken (HTTP 409). The rate limiter bounds
   enumeration; closing it fully needs email verification, which is not implemented.
 - Password-reset links are sent by email and are valid for one hour and one use. With
@@ -142,7 +144,7 @@ Restoring into production drops and recreates every object in the dump. Stop the
 
 - [ ] `JWT_SECRET`, `POSTGRES_PASSWORD` and every other secret are unique and stored in your
       platform's secret manager, not in the repository
-- [ ] `CORS_ORIGINS`, `WEB_APP_URL`, `NEXT_PUBLIC_API_URL` use `https://` URLs
+- [ ] `CORS_ORIGINS`, `WEB_APP_URL`, `NEXT_PUBLIC_API_URL` use `https://` URLs (and match exact origins for credentialed cookies)
 - [ ] `TRUST_PROXY_HOPS` matches your proxy setup
 - [ ] Mail transport configured and a real password reset tested end to end
 - [ ] Postgres point-in-time recovery enabled; a backup restored into a scratch database

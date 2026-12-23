@@ -27,7 +27,7 @@ describe('LoginForm', () => {
     replace.mockReset();
   });
 
-  it('submits credentials and redirects to projects', async () => {
+  it('submits credentials and redirects to dashboard', async () => {
     login.mockResolvedValue(undefined);
     const user = userEvent.setup();
 
@@ -41,8 +41,16 @@ describe('LoginForm', () => {
 
     await waitFor(() => {
       expect(login).toHaveBeenCalledWith('demo@devtrack.local', 'password123');
-      expect(replace).toHaveBeenCalledWith('/projects');
+      expect(replace).toHaveBeenCalledWith('/dashboard');
     });
+  });
+
+  it('links to the password reset page', () => {
+    render(<LoginForm />);
+    expect(screen.getByRole('link', { name: /forgot password/i })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    );
   });
 
   it('shows an error message when login fails', async () => {

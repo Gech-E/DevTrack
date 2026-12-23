@@ -260,6 +260,28 @@ describe('AuthService', () => {
     });
   });
 
+  describe('updateProfile', () => {
+    it('trims and updates the user display name without exposing passwordHash', async () => {
+      prisma.user.update.mockResolvedValue({ ...sampleUser, name: 'Ada Lovelace' });
+
+      const result = await service.updateProfile('user_1', { name: ' Ada Lovelace ' });
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user_1' },
+        data: { name: 'Ada Lovelace' },
+      });
+      expect(result.name).toBe('Ada Lovelace');
+      expect(result).not.toHaveProperty('passwordHash');
+    });
+
+    it('rejects a whitespace-only name', async () => {
+      await expect(service.updateProfile('user_1', { name: '   ' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('changePassword', () => {
     it('updates the hash, revokes old sessions and returns a fresh pair', async () => {
       prisma.user.findUnique.mockResolvedValue(sampleUser);
