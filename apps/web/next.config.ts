@@ -29,8 +29,9 @@ function contentSecurityPolicy(): string {
 }
 
 export default function config(phase: string): NextConfig {
-  // A silent localhost fallback would ship a bundle that calls the wrong API.
-  if (phase === PHASE_PRODUCTION_BUILD && !process.env.NEXT_PUBLIC_API_URL) {
+  // Standalone/Docker builds must declare an explicit API origin. On Vercel Services the web
+  // and API share the same origin, so relative `/api/v1` requests work without NEXT_PUBLIC_API_URL.
+  if (phase === PHASE_PRODUCTION_BUILD && !process.env.NEXT_PUBLIC_API_URL && !process.env.VERCEL) {
     throw new Error(
       'NEXT_PUBLIC_API_URL must be set when building for production (for example https://api.example.com).',
     );
