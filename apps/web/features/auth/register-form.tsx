@@ -25,7 +25,7 @@ export function RegisterForm() {
     setError(null);
     try {
       await register(name, email, password);
-      router.replace('/projects');
+      router.replace('/dashboard');
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -36,11 +36,18 @@ export function RegisterForm() {
   return (
     <Card className="w-full max-w-md">
       <CardTitle>Create account</CardTitle>
-      <CardDescription>Start tracking your learning projects.</CardDescription>
+      <CardDescription>Start tracking your learning projects and goals.</CardDescription>
       <form className="mt-6 space-y-4" onSubmit={onSubmit}>
         <div className="space-y-2">
           <Label htmlFor="name">Name</Label>
-          <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
+          <Input
+            id="name"
+            autoComplete="name"
+            maxLength={100}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
@@ -62,15 +69,32 @@ export function RegisterForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={8}
+            maxLength={72}
             required
           />
+          <p className="text-xs text-[var(--muted)]">At least 8 characters.</p>
         </div>
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-[var(--danger)]">
+            {error}
+          </p>
+        ) : null}
         <Button className="w-full" type="submit" disabled={submitting}>
           {submitting ? 'Creating…' : 'Create account'}
         </Button>
       </form>
-      <p className="mt-4 text-sm text-[var(--muted)]">
+      <p className="mt-4 text-xs text-[var(--muted)]">
+        By creating an account, you agree to our{' '}
+        <Link href="/terms" className="text-[var(--accent)] hover:underline">
+          Terms
+        </Link>{' '}
+        and{' '}
+        <Link href="/privacy" className="text-[var(--accent)] hover:underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
+      <p className="mt-3 text-sm text-[var(--muted)]">
         Already registered?{' '}
         <Link className="text-[var(--accent)] underline-offset-4 hover:underline" href="/login">
           Sign in

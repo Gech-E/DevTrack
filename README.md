@@ -37,21 +37,27 @@ Seed user: `demo@devtrack.local` / `password123`
 Login/register set `devtrack_access` (15m) and `devtrack_refresh` (7d, hashed in DB, rotated).  
 The browser sends cookies automatically (`credentials: 'include'`). Bearer tokens still work for API tooling/tests.
 
-| Method | Path                    | Notes                                   |
-| ------ | ----------------------- | --------------------------------------- |
-| `POST` | `/api/v1/auth/register` | Sets cookies; body `{ user }`           |
-| `POST` | `/api/v1/auth/login`    | Sets cookies; body `{ user }`           |
-| `POST` | `/api/v1/auth/refresh`  | Cookie or body refresh; rotates cookies |
-| `POST` | `/api/v1/auth/logout`   | Revokes + clears cookies                |
-| `GET`  | `/api/v1/auth/me`       | Cookie or Bearer                        |
+| Method   | Path                           | Notes                                   |
+| -------- | ------------------------------ | --------------------------------------- |
+| `POST`   | `/api/v1/auth/register`        | Sets cookies; body `{ user }`           |
+| `POST`   | `/api/v1/auth/login`           | Sets cookies; body `{ user }`           |
+| `POST`   | `/api/v1/auth/refresh`         | Cookie or body refresh; rotates cookies |
+| `POST`   | `/api/v1/auth/logout`          | Revokes + clears cookies                |
+| `POST`   | `/api/v1/auth/forgot-password` | Always 202; emails single-use link      |
+| `POST`   | `/api/v1/auth/reset-password`  | Resets password + revokes sessions      |
+| `GET`    | `/api/v1/auth/me`              | Cookie or Bearer                        |
+| `PATCH`  | `/api/v1/auth/me`              | Updates profile display name            |
+| `POST`   | `/api/v1/auth/change-password` | Rotates cookies + revokes others        |
+| `DELETE` | `/api/v1/auth/me`              | Deletes account + clears cookies        |
 
 ## API resources
 
-| Resource       | Base path                                   |
-| -------------- | ------------------------------------------- |
-| Projects       | `/api/v1/projects`                          |
-| Tasks          | `/api/v1/projects/:projectId/tasks`         |
-| Learning goals | `/api/v1/goals` (optional `projectId` link) |
+| Resource       | Base path                                                          |
+| -------------- | ------------------------------------------------------------------ |
+| Dashboard      | `/api/v1/dashboard`                                                |
+| Projects       | `/api/v1/projects` (`?search=`)                                    |
+| Tasks          | `/api/v1/projects/:projectId/tasks` (`?status=&priority=&search=`) |
+| Learning goals | `/api/v1/goals` (`?status=&projectId=&search=`)                    |
 
 ## Deploy
 
@@ -91,6 +97,11 @@ pnpm test:e2e:api
 pnpm test:e2e
 ```
 
-## Status
+## Features
 
-Roadmap complete, plus refresh cookies, goal↔project linking, UI redesign, and Railway/Vercel deploy configs.
+- Overview dashboard with task progress, overdue & upcoming deadlines, recent projects, and active goals
+- Project CRUD with search, progress bars, linked learning goal badges, and task counts
+- Task CRUD with descriptions, priorities, due dates, overdue highlights, filters, and List / Board views
+- Learning goals CRUD with status/search filters, target dates, overdue highlights, and project linking
+- Full auth lifecycle: register, login, httpOnly cookie sessions with rotating refresh tokens, forgot/reset password, profile editing, password change, and permanent account deletion
+- Privacy policy (`/privacy`), Terms of Service (`/terms`), custom 404/error pages, accessible dialogs, and toast notifications

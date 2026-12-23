@@ -1,12 +1,14 @@
 import type {
   AuthResponse,
   AuthUser,
+  DashboardSummary,
   LearningGoal,
   LearningGoalStatus,
   Project,
   Task,
   TaskPriority,
   TaskStatus,
+  UpdateProfileInput,
 } from '@devtrack/shared';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -42,6 +44,18 @@ async function tryRefresh(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+function buildQuery(params?: Record<string, string | number | undefined>): string {
+  if (!params) return '';
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && String(value).trim() !== '') {
+      query.set(key, String(value).trim());
+    }
+  }
+  const encoded = query.toString();
+  return encoded ? `?${encoded}` : '';
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -105,6 +119,30 @@ export type LoginInput = {
   password: string;
 };
 
+export type ChangePasswordInput = {
+  currentPassword: string;
+  newPassword: string;
+};
+
+export type DeleteAccountInput = {
+  password: string;
+};
+
+export type ForgotPasswordInput = {
+  email: string;
+};
+
+export type ResetPasswordInput = {
+  token: string;
+  password: string;
+};
+
+export type ListProjectsParams = {
+  search?: string;
+  limit?: number;
+  offset?: number;
+};
+
 export type CreateProjectInput = {
   name: string;
   description?: string;
@@ -113,6 +151,14 @@ export type CreateProjectInput = {
 export type UpdateProjectInput = {
   name?: string;
   description?: string | null;
+};
+
+export type ListTasksParams = {
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  search?: string;
+  limit?: number;
+  offset?: number;
 };
 
 export type CreateTaskInput = {
@@ -129,6 +175,14 @@ export type UpdateTaskInput = {
   status?: TaskStatus;
   priority?: TaskPriority;
   dueDate?: string | null;
+};
+
+export type ListGoalsParams = {
+  status?: LearningGoalStatus;
+  projectId?: string;
+  search?: string;
+  limit?: number;
+  offset?: number;
 };
 
 export type CreateGoalInput = {
@@ -154,22 +208,43 @@ export const api = {
     request<AuthResponse>('/auth/login', { method: 'POST', body: input, auth: false }),
   refresh: () => request<{ ok: true }>('/auth/refresh', { method: 'POST', auth: false }),
   logout: () => request<void>('/auth/logout', { method: 'POST', auth: false }),
+  forgotPassword: (input: ForgotPasswordInput) =>
+    request<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: input,
+      auth: false,
+    }),
+  resetPassword: (input: ResetPasswordInput) =>
+    request<void>('/auth/reset-password', { method: 'POST', body: input, auth: false }),
   me: () => request<AuthUser>('/auth/me'),
-  listProjects: () => request<Project[]>('/projects'),
+  updateProfile: (input: UpdateProfileInput) =>
+    request<AuthUser>('/auth/me', { method: 'PATCH', body: input }),
+  changePassword: (input: ChangePasswordInput) =>
+    request<{ ok: true }>('/auth/change-password', { method: 'POST', body: input }),
+  deleteAccount: (input: DeleteAccountInput) =>
+    request<void>('/auth/me', { method: 'DELETE', body: input }),
+
+  getDashboard: () => request<DashboardSummary>('/dashboard'),
+
+  listProjects: (params?: ListProjectsParams) =>
+    request<Project[]>(`/projects${buildQuery(params)}`),
   getProject: (id: string) => request<Project>(`/projects/${id}`),
   createProject: (input: CreateProjectInput) =>
     request<Project>('/projects', { method: 'POST', body: input }),
   updateProject: (id: string, input: UpdateProjectInput) =>
     request<Project>(`/projects/${id}`, { method: 'PATCH', body: input }),
   deleteProject: (id: string) => request<void>(`/projects/${id}`, { method: 'DELETE' }),
-  listTasks: (projectId: string) => request<Task[]>(`/projects/${projectId}/tasks`),
+
+  listTasks: (projectId: string, params?: ListTasksParams) =>
+    request<Task[]>(`/projects/${projectId}/tasks${buildQuery(params)}`),
   createTask: (projectId: string, input: CreateTaskInput) =>
     request<Task>(`/projects/${projectId}/tasks`, { method: 'POST', body: input }),
   updateTask: (projectId: string, taskId: string, input: UpdateTaskInput) =>
     request<Task>(`/projects/${projectId}/tasks/${taskId}`, { method: 'PATCH', body: input }),
   deleteTask: (projectId: string, taskId: string) =>
     request<void>(`/projects/${projectId}/tasks/${taskId}`, { method: 'DELETE' }),
-  listGoals: () => request<LearningGoal[]>('/goals'),
+
+  listGoals: (params?: ListGoalsParams) => request<LearningGoal[]>(`/goals${buildQuery(params)}`),
   createGoal: (input: CreateGoalInput) =>
     request<LearningGoal>('/goals', { method: 'POST', body: input }),
   updateGoal: (id: string, input: UpdateGoalInput) =>

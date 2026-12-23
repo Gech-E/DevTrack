@@ -21,9 +21,22 @@ export class TasksService {
     query: ListTasksQueryDto = {},
   ): Promise<Task[]> {
     await this.projectsService.getForUser(userId, projectId);
+    const search = query.search?.trim();
 
     return this.prisma.task.findMany({
-      where: { projectId, ...(query.status ? { status: query.status } : {}) },
+      where: {
+        projectId,
+        ...(query.status ? { status: query.status } : {}),
+        ...(query.priority ? { priority: query.priority } : {}),
+        ...(search
+          ? {
+              OR: [
+                { title: { contains: search, mode: 'insensitive' } },
+                { description: { contains: search, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
       orderBy: [{ status: 'asc' }, { updatedAt: 'desc' }],
       ...pageArgs(query),
     });

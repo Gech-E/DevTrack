@@ -69,6 +69,32 @@ describe('GoalsService', () => {
     expect(result).toEqual([goal]);
   });
 
+  it('applies status, projectId, and search filters when listing goals', async () => {
+    prisma.learningGoal.findMany.mockResolvedValue([]);
+
+    await service.listForUser('user_1', {
+      status: LearningGoalStatus.ACTIVE,
+      projectId: 'proj_1',
+      search: ' nest ',
+    });
+
+    expect(prisma.learningGoal.findMany).toHaveBeenCalledWith({
+      where: {
+        userId: 'user_1',
+        status: LearningGoalStatus.ACTIVE,
+        projectId: 'proj_1',
+        OR: [
+          { title: { contains: 'nest', mode: 'insensitive' } },
+          { description: { contains: 'nest', mode: 'insensitive' } },
+        ],
+      },
+      include: { project: { select: { id: true, name: true } } },
+      orderBy: [{ status: 'asc' }, { updatedAt: 'desc' }],
+      take: 100,
+      skip: 0,
+    });
+  });
+
   it('rejects access to another user goal', async () => {
     prisma.learningGoal.findFirst.mockResolvedValue(null);
 

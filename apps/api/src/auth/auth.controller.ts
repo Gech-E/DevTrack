@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -24,6 +25,7 @@ import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import type { AuthenticatedUser } from './strategies/jwt.strategy';
 
 @Controller('auth')
@@ -42,7 +44,7 @@ export class AuthController {
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
     });
-    return result;
+    return { user: result.user };
   }
 
   @Public()
@@ -55,7 +57,7 @@ export class AuthController {
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
     });
-    return result;
+    return { user: result.user };
   }
 
   @Public()
@@ -119,17 +121,33 @@ export class AuthController {
     return this.authService.getProfile(user.userId);
   }
 
+  @Patch('me')
+  updateProfile(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateProfileDto) {
+    return this.authService.updateProfile(user.userId, dto);
+  }
+
   @RateLimit('sensitive')
   @Post('change-password')
   @HttpCode(HttpStatus.OK)
-  changePassword(@CurrentUser() user: AuthenticatedUser, @Body() dto: ChangePasswordDto) {
-    return this.authService.changePassword(user.userId, dto);
+  async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const tokens = await this.authService.changePassword(user.userId, dto);
+    setAuthCookies(res, this.config, tokens);
+    return { ok: true };
   }
 
   @RateLimit('sensitive')
   @Delete('me')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteAccount(@CurrentUser() user: AuthenticatedUser, @Body() dto: DeleteAccountDto) {
+  async deleteAccount(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: DeleteAccountDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     await this.authService.deleteAccount(user.userId, dto);
+    clearAuthCookies(res, this.config);
   }
 }

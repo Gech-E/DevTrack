@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { LearningGoal, Project } from '@prisma/client';
 
-import { pageArgs, type PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { pageArgs } from '../common/dto/pagination-query.dto';
 import { PrismaService } from '../database/prisma.service';
 import type { CreateLearningGoalDto } from './dto/create-learning-goal.dto';
+import type { ListGoalsQueryDto } from './dto/list-goals-query.dto';
 import type { UpdateLearningGoalDto } from './dto/update-learning-goal.dto';
 
 export type GoalWithProject = LearningGoal & {
@@ -14,9 +15,23 @@ export type GoalWithProject = LearningGoal & {
 export class GoalsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listForUser(userId: string, query: PaginationQueryDto = {}): Promise<GoalWithProject[]> {
+  listForUser(userId: string, query: ListGoalsQueryDto = {}): Promise<GoalWithProject[]> {
+    const search = query.search?.trim();
+
     return this.prisma.learningGoal.findMany({
-      where: { userId },
+      where: {
+        userId,
+        ...(query.status ? { status: query.status } : {}),
+        ...(query.projectId ? { projectId: query.projectId } : {}),
+        ...(search
+          ? {
+              OR: [
+                { title: { contains: search, mode: 'insensitive' } },
+                { description: { contains: search, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
       include: { project: { select: { id: true, name: true } } },
       orderBy: [{ status: 'asc' }, { updatedAt: 'desc' }],
       ...pageArgs(query),
