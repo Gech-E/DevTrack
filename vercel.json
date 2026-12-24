@@ -22,7 +22,7 @@
       }
     },
     {
-      "source": "/health",
+      "source": "/health(.*)",
       "destination": {
         "service": "api"
       }

@@ -51,6 +51,14 @@ export type RefreshResponse = {
   ok: true;
 };
 
+/** Task status breakdown attached to project summaries. */
+export type ProjectTaskCounts = {
+  total: number;
+  todo: number;
+  inProgress: number;
+  done: number;
+};
+
 /** Public project shape returned by project endpoints. */
 export type Project = {
   id: string;
@@ -59,6 +67,8 @@ export type Project = {
   description: string | null;
   createdAt: string;
   updatedAt: string;
+  taskCounts?: ProjectTaskCounts;
+  goalCount?: number;
 };
 
 /** Public task shape returned by task endpoints. */
@@ -92,4 +102,38 @@ export type LearningGoal = {
   targetDate: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** Task item shown on the dashboard overview. */
+export type DashboardTaskItem = {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string;
+  projectId: string;
+  projectName: string;
+};
+
+/** Aggregated overview returned by GET /api/v1/dashboard. */
+export type DashboardSummary = {
+  counts: {
+    projects: number;
+    totalTasks: number;
+    todoTasks: number;
+    inProgressTasks: number;
+    doneTasks: number;
+    overdueTasks: number;
+    totalGoals: number;
+    activeGoals: number;
+    completedGoals: number;
+  };
+  overdueTasks: DashboardTaskItem[];
+  upcomingTasks: DashboardTaskItem[];
+  activeGoals: LearningGoal[];
+  recentProjects: Project[];
+};
+
+export type UpdateProfileInput = {
+  name: string;
 };

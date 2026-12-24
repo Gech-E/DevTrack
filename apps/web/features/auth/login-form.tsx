@@ -24,7 +24,7 @@ export function LoginForm() {
     setError(null);
     try {
       await login(email, password);
-      router.replace('/projects');
+      router.replace('/dashboard');
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -49,7 +49,15 @@ export function LoginForm() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="login-password">Password</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="login-password">Password</Label>
+            <Link
+              href="/forgot-password"
+              className="text-xs text-[var(--accent)] underline-offset-4 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <Input
             id="login-password"
             type="password"
@@ -60,7 +68,11 @@ export function LoginForm() {
             required
           />
         </div>
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-[var(--danger)]">
+            {error}
+          </p>
+        ) : null}
         <Button className="w-full" type="submit" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}
         </Button>
@@ -70,9 +82,6 @@ export function LoginForm() {
         <Link className="text-[var(--accent)] underline-offset-4 hover:underline" href="/register">
           Register
         </Link>
-      </p>
-      <p className="mt-2 text-xs text-[var(--muted)]">
-        Local demo: demo@devtrack.local / password123
       </p>
     </Card>
   );

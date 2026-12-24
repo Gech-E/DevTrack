@@ -34,24 +34,31 @@ Seed user: `demo@devtrack.local` / `password123`
 
 ## Auth (httpOnly cookies)
 
-Login/register set `devtrack_access` (15m) and `devtrack_refresh` (7d, hashed in DB, rotated).  
+Login/register set `devtrack_access` (15m) and `devtrack_refresh` (7d, hashed in DB, rotated).
+
 The browser sends cookies automatically (`credentials: 'include'`). Bearer tokens still work for API tooling/tests.
 
-| Method | Path                    | Notes                                   |
-| ------ | ----------------------- | --------------------------------------- |
-| `POST` | `/api/v1/auth/register` | Sets cookies; body `{ user }`           |
-| `POST` | `/api/v1/auth/login`    | Sets cookies; body `{ user }`           |
-| `POST` | `/api/v1/auth/refresh`  | Cookie or body refresh; rotates cookies |
-| `POST` | `/api/v1/auth/logout`   | Revokes + clears cookies                |
-| `GET`  | `/api/v1/auth/me`       | Cookie or Bearer                        |
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/api/v1/auth/register` | Sets cookies; body `{ user }` |
+| `POST` | `/api/v1/auth/login` | Sets cookies; body `{ user }` |
+| `POST` | `/api/v1/auth/refresh` | Cookie or body refresh; rotates cookies |
+| `POST` | `/api/v1/auth/logout` | Revokes + clears cookies |
+| `POST` | `/api/v1/auth/forgot-password` | Always 202; emails single-use link |
+| `POST` | `/api/v1/auth/reset-password` | Resets password + revokes sessions |
+| `GET` | `/api/v1/auth/me` | Cookie or Bearer |
+| `PATCH` | `/api/v1/auth/me` | Updates profile display name |
+| `POST` | `/api/v1/auth/change-password` | Rotates cookies + revokes others |
+| `DELETE` | `/api/v1/auth/me` | Deletes account + clears cookies |
 
 ## API resources
 
-| Resource       | Base path                                   |
-| -------------- | ------------------------------------------- |
-| Projects       | `/api/v1/projects`                          |
-| Tasks          | `/api/v1/projects/:projectId/tasks`         |
-| Learning goals | `/api/v1/goals` (optional `projectId` link) |
+| Resource | Base path |
+|---|---|
+| Dashboard | `/api/v1/dashboard` |
+| Projects | `/api/v1/projects` (`?search=`) |
+| Tasks | `/api/v1/projects/:projectId/tasks` (`?status=&priority=&search=`) |
+| Learning goals | `/api/v1/goals` (`?status=&projectId=&search=`) |
 
 ## Deploy
 
@@ -62,34 +69,86 @@ pnpm deploy:up
 pnpm deploy:down
 ```
 
-Env: `JWT_SECRET`, `CORS_ORIGINS`, `NEXT_PUBLIC_API_URL`
+Environment variables:
+
+- `JWT_SECRET`
+- `CORS_ORIGINS`
+- `NEXT_PUBLIC_API_URL`
 
 ### Railway (API)
 
-1. Create a Railway project from this repo.
-2. Add a Postgres plugin; set `DATABASE_URL`.
-3. Set `JWT_SECRET`, `CORS_ORIGINS` (your Vercel URL), `API_PORT=3001`.
-4. Deploy using the root `Dockerfile` **api** target (or `railway.toml`).
+1. Create a Railway project from this repository.
+2. Add a PostgreSQL plugin and set `DATABASE_URL`.
+3. Set:
+   - `JWT_SECRET`
+   - `CORS_ORIGINS` — your Vercel URL
+   - `API_PORT=3001`
+4. Deploy using the root `Dockerfile` **api** target or `railway.toml`.
 5. Health check: `/health`
 
 ### Vercel (Web + API Services)
 
-This repository includes a root `vercel.json` that defines two services in **one Vercel project**:
+The root `vercel.json` declares two services in **one Vercel project**:
 
 - `web` (Next.js) serves the site at `/`.
-- `api` (NestJS) serves `/api/v1/*` and `/health` on the same origin.
+- `api` (NestJS) serves `/api/v1/*` and `/health*` on the same origin.
 
-The frontend calls the API through relative same-origin paths in production. There are **no internal service bindings**: the current application sends API calls from the browser, not from Next.js server functions. If a server-side service call is added later, declare a service binding on the caller, and use its injected URL only at runtime.
+#### Vercel setup
 
-1. Import this repository into Vercel and choose the repository root (`.`) as the project's root directory. Keep one Vercel project for both services.
-2. In the Vercel project settings, set `DATABASE_URL` (an external production PostgreSQL connection string) and a strong `JWT_SECRET`. Never commit secrets.
-3. Do not set `NEXT_PUBLIC_API_URL` in production; the browser uses the same-origin `/api/v1` paths by default. Local development still defaults to `http://localhost:3001`.
-4. Run `pnpm --filter @devtrack/api prisma:deploy` once against the production database as a controlled migration step before enabling application traffic. Avoid automatically applying migrations from each deployment instance.
-5. Deploy a preview, test `/health`, registration/login, project creation, refresh/logout cookies and authenticated API calls; then promote after reviewing the deployment.
+1. Import this repository into Vercel.
+2. Set the **Root Directory** to the repository root (`.`).
+3. Set the **Framework Preset** to `Services`.
+4. Configure the following production environment variables:
 
-Build commands for each service are declared in the root `vercel.json` and compile the shared workspace package. NestJS uses `apps/api/src/app.ts` as a Vercel-recognizable entrypoint and respects Vercel's `PORT` variable.
+   - `DATABASE_URL` — PostgreSQL connection string (`postgres://` or `postgresql://`)
+   - `JWT_SECRET` — strong random secret, at least 32 characters
+   - `CORS_ORIGINS` — exact `https://` URL of your Vercel deployment, without a trailing slash or wildcard
+   - `WEB_APP_URL` — exact `https://` URL of your Vercel deployment, used for password-reset links
+   - Optional:
+     - `MAIL_TRANSPORT=resend`
+     - `RESEND_API_KEY`
+     - `MAIL_FROM`
+     - `NEXT_PUBLIC_CONTACT_EMAIL`
 
-Run `vercel dev` from the repository root to test routing locally. The existing Docker Compose, Railway and local development configurations remain available.
+5. Leave `NEXT_PUBLIC_API_URL` **unset** when using same-origin Vercel Services mode.
+
+   The browser will call the API through relative paths such as:
+
+```text
+/api/v1/auth/login
+/api/v1/projects
+/api/v1/goals
+```
+
+   Only set `NEXT_PUBLIC_API_URL` if the API is hosted on a separate origin, such as Railway.
+
+6. Run the production Prisma migration once against the production database:
+
+```bash
+pnpm --filter @devtrack/api prisma:deploy
+```
+
+   Do this as a controlled migration step before enabling application traffic. Avoid automatically applying migrations from every deployment instance.
+
+#### Vercel deployment verification
+
+After deployment, verify:
+
+- `/health`
+- User registration
+- User login
+- Project creation
+- Task creation
+- Learning goal creation
+- Refresh-token rotation
+- Logout
+- httpOnly authentication cookies
+- Authenticated API requests
+- Password-reset flow
+
+Deploy a preview first, verify the application, then promote it to production.
+
+The existing Docker Compose, Railway, and local development configurations remain available.
 
 ## Tests
 
@@ -99,6 +158,23 @@ pnpm test:e2e:api
 pnpm test:e2e
 ```
 
-## Status
+## Features
 
-Roadmap complete, plus refresh cookies, goal↔project linking, UI redesign, and Railway/Vercel deploy configs.
+- Overview dashboard with task progress, overdue & upcoming deadlines, recent projects, and active goals
+- Project CRUD with search, progress bars, linked learning goal badges, and task counts
+- Task CRUD with descriptions, priorities, due dates, overdue highlights, filters, and List / Board views
+- Learning goals CRUD with status/search filters, target dates, overdue highlights, and project linking
+- Full auth lifecycle:
+  - Register
+  - Login
+  - httpOnly cookie sessions
+  - Rotating refresh tokens
+  - Forgot/reset password
+  - Profile editing
+  - Password change
+  - Permanent account deletion
+- Privacy policy (`/privacy`)
+- Terms of Service (`/terms`)
+- Custom 404/error pages
+- Accessible dialogs
+- Toast notifications
