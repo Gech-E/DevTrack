@@ -48,19 +48,28 @@ async function tryRefresh(): Promise<boolean> {
   }
 }
 
-function buildQuery(params?: Record<string, string | number | undefined>): string {
+function buildQuery(
+  params?: Record<string, string | number | undefined>,
+): string {
   if (!params) return '';
+
   const query = new URLSearchParams();
+
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && String(value).trim() !== '') {
       query.set(key, String(value).trim());
     }
   }
+
   const encoded = query.toString();
+
   return encoded ? `?${encoded}` : '';
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
   };
@@ -72,7 +81,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const response = await fetch(`${API_BASE}/api/v1${path}`, {
     method: options.method ?? 'GET',
     headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body:
+      options.body !== undefined
+        ? JSON.stringify(options.body)
+        : undefined,
     credentials: 'include',
   });
 
@@ -85,9 +97,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     refreshPromise ??= tryRefresh().finally(() => {
       refreshPromise = null;
     });
+
     const refreshed = await refreshPromise;
+
     if (refreshed) {
-      return request<T>(path, { ...options, retry: false });
+      return request<T>(path, {
+        ...options,
+        retry: false,
+      });
     }
   }
 
@@ -205,51 +222,141 @@ export type UpdateGoalInput = {
 
 export const api = {
   register: (input: RegisterInput) =>
-    request<AuthResponse>('/auth/register', { method: 'POST', body: input, auth: false }),
+    request<AuthResponse>('/auth/register', {
+      method: 'POST',
+      body: input,
+      auth: false,
+    }),
+
   login: (input: LoginInput) =>
-    request<AuthResponse>('/auth/login', { method: 'POST', body: input, auth: false }),
-  refresh: () => request<{ ok: true }>('/auth/refresh', { method: 'POST', auth: false }),
-  logout: () => request<void>('/auth/logout', { method: 'POST', auth: false }),
+    request<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: input,
+      auth: false,
+    }),
+
+  refresh: () =>
+    request<{ ok: true }>('/auth/refresh', {
+      method: 'POST',
+      auth: false,
+    }),
+
+  logout: () =>
+    request<void>('/auth/logout', {
+      method: 'POST',
+      auth: false,
+    }),
+
   forgotPassword: (input: ForgotPasswordInput) =>
     request<{ message: string }>('/auth/forgot-password', {
       method: 'POST',
       body: input,
       auth: false,
     }),
+
   resetPassword: (input: ResetPasswordInput) =>
-    request<void>('/auth/reset-password', { method: 'POST', body: input, auth: false }),
+    request<void>('/auth/reset-password', {
+      method: 'POST',
+      body: input,
+      auth: false,
+    }),
+
   me: () => request<AuthUser>('/auth/me'),
+
   updateProfile: (input: UpdateProfileInput) =>
-    request<AuthUser>('/auth/me', { method: 'PATCH', body: input }),
+    request<AuthUser>('/auth/me', {
+      method: 'PATCH',
+      body: input,
+    }),
+
   changePassword: (input: ChangePasswordInput) =>
-    request<{ ok: true }>('/auth/change-password', { method: 'POST', body: input }),
+    request<{ ok: true }>('/auth/change-password', {
+      method: 'POST',
+      body: input,
+    }),
+
   deleteAccount: (input: DeleteAccountInput) =>
-    request<void>('/auth/me', { method: 'DELETE', body: input }),
+    request<void>('/auth/me', {
+      method: 'DELETE',
+      body: input,
+    }),
 
   getDashboard: () => request<DashboardSummary>('/dashboard'),
 
   listProjects: (params?: ListProjectsParams) =>
     request<Project[]>(`/projects${buildQuery(params)}`),
-  getProject: (id: string) => request<Project>(`/projects/${id}`),
+
+  getProject: (id: string) =>
+    request<Project>(`/projects/${id}`),
+
   createProject: (input: CreateProjectInput) =>
-    request<Project>('/projects', { method: 'POST', body: input }),
+    request<Project>('/projects', {
+      method: 'POST',
+      body: input,
+    }),
+
   updateProject: (id: string, input: UpdateProjectInput) =>
-    request<Project>(`/projects/${id}`, { method: 'PATCH', body: input }),
-  deleteProject: (id: string) => request<void>(`/projects/${id}`, { method: 'DELETE' }),
+    request<Project>(`/projects/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
+
+  deleteProject: (id: string) =>
+    request<void>(`/projects/${id}`, {
+      method: 'DELETE',
+    }),
 
   listTasks: (projectId: string, params?: ListTasksParams) =>
-    request<Task[]>(`/projects/${projectId}/tasks${buildQuery(params)}`),
-  createTask: (projectId: string, input: CreateTaskInput) =>
-    request<Task>(`/projects/${projectId}/tasks`, { method: 'POST', body: input }),
-  updateTask: (projectId: string, taskId: string, input: UpdateTaskInput) =>
-    request<Task>(`/projects/${projectId}/tasks/${taskId}`, { method: 'PATCH', body: input }),
-  deleteTask: (projectId: string, taskId: string) =>
-    request<void>(`/projects/${projectId}/tasks/${taskId}`, { method: 'DELETE' }),
+    request<Task[]>(
+      `/projects/${projectId}/tasks${buildQuery(params)}`,
+    ),
 
-  listGoals: (params?: ListGoalsParams) => request<LearningGoal[]>(`/goals${buildQuery(params)}`),
+  createTask: (projectId: string, input: CreateTaskInput) =>
+    request<Task>(`/projects/${projectId}/tasks`, {
+      method: 'POST',
+      body: input,
+    }),
+
+  updateTask: (
+    projectId: string,
+    taskId: string,
+    input: UpdateTaskInput,
+  ) =>
+    request<Task>(
+      `/projects/${projectId}/tasks/${taskId}`,
+      {
+        method: 'PATCH',
+        body: input,
+      },
+    ),
+
+  deleteTask: (projectId: string, taskId: string) =>
+    request<void>(
+      `/projects/${projectId}/tasks/${taskId}`,
+      {
+        method: 'DELETE',
+      },
+    ),
+
+  listGoals: (params?: ListGoalsParams) =>
+    request<LearningGoal[]>(
+      `/goals${buildQuery(params)}`,
+    ),
+
   createGoal: (input: CreateGoalInput) =>
-    request<LearningGoal>('/goals', { method: 'POST', body: input }),
+    request<LearningGoal>('/goals', {
+      method: 'POST',
+      body: input,
+    }),
+
   updateGoal: (id: string, input: UpdateGoalInput) =>
-    request<LearningGoal>(`/goals/${id}`, { method: 'PATCH', body: input }),
-  deleteGoal: (id: string) => request<void>(`/goals/${id}`, { method: 'DELETE' }),
+    request<LearningGoal>(`/goals/${id}`, {
+      method: 'PATCH',
+      body: input,
+    }),
+
+  deleteGoal: (id: string) =>
+    request<void>(`/goals/${id}`, {
+      method: 'DELETE',
+    }),
 };
